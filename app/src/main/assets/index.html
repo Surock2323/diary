@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дневник</title>
+<meta name="claude:search" content="Кастомный школьный дневник в чёрно-белом стиле Nothing: точечные часы, статус текущего урока, домашка в виде капель, расписание по чётным и нечётным неделям и оценки. Данные хранятся на устройстве. Похож на альтернативный интерфейс для дневника МЭШ.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:dark;--bg:#000;--fg:#fff;--dim:#6b6b6b;--line:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden}
+.scroll{position:absolute;inset:0;overflow-y:auto;padding:12px 16px 120px}
+.pill{border:1.5px solid var(--fg);border-radius:999px}
+.top{display:flex;justify-content:center;margin-bottom:14px}
+.status{padding:7px 16px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center}
+.status i{width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block;animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.25}}
+.meta{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;color:#cfcfcf;margin:6px 2px}
+canvas#clk{width:100%;height:auto;display:block;margin:6px 0 12px}
+.now{display:flex;gap:10px;align-items:center;font-size:14px;margin-bottom:16px}
+.tag{border:1.5px solid #fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.06em}
+.sec{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.1em;color:#cfcfcf;margin:10px 2px}
+.drops{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;min-height:200px;padding:6px 0}
+.drop{border-radius:50%;background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:-5px;font-weight:700;border:0;outline:1.5px solid #fff;outline-offset:4px;animation:fl 5s ease-in-out infinite;cursor:pointer}
+.drop small{font-weight:500;font-size:10px;opacity:.7}
+.drop.old{background:#000;color:#fff}
+@keyframes fl{50%{transform:translateY(-6px)}}
+h1{font-size:30px;margin:6px 0 14px;letter-spacing:-.02em}
+.seg{display:flex;padding:4px;margin-bottom:16px}
+.seg button{flex:1;border:0;background:none;color:#fff;font:600 13px inherit;font-family:inherit;padding:10px 4px;border-radius:999px;cursor:pointer}
+.seg button.on{background:#fff;color:#000}
+.card{background:#fff;color:#000;border-radius:20px;padding:14px 16px;margin-bottom:10px;position:relative}
+.card.done{opacity:.45}
+.card b{font-size:15px}.card p{margin:3px 0 6px;font-size:13px}
+.card .d{font-size:10px;letter-spacing:.1em;font-weight:700;opacity:.6}
+.row{display:flex;gap:12px;align-items:flex-start}
+.chk{width:26px;height:26px;border-radius:50%;border:1.5px solid #000;background:none;flex:none;cursor:pointer;font-size:14px;line-height:1}
+.done .chk{background:#000;color:#fff}
+.x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:16px;cursor:pointer;color:#000;opacity:.6}
+.lesson{display:flex;gap:12px;align-items:center;border:1.5px solid #fff;border-radius:18px;padding:12px 14px;margin-bottom:8px}
+.lesson.cur{background:#fff;color:#000}
+.lesson time{font-size:12px;width:92px;flex:none;opacity:.8}
+.lesson span{flex:1;font-weight:600}
+.lesson button{border:0;background:none;color:inherit;opacity:.5;font-size:16px}
+.days{display:flex;gap:6px;margin-bottom:14px}
+.days button{flex:1;border:1.5px solid #fff;background:none;color:#fff;border-radius:999px;padding:8px 0;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.days button.on{background:#fff;color:#000}
+.gs{border:1.5px solid #fff;border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.gs .h{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-width:34px;height:34px;border-radius:50%;background:#fff;color:#000;font-weight:800;display:flex;align-items:center;justify-content:center;border:0;font-size:15px;cursor:pointer}
+.chip.l{background:#000;color:#fff;outline:1.5px solid #fff}
+.empty{color:#9a9a9a;font-size:14px;text-align:center;padding:30px 10px}
+nav{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:5}
+nav .tabs{flex:1;display:flex;padding:4px;background:#000}
+nav .tabs button{flex:1;border:0;background:none;color:#fff;font:600 13px inherit;font-family:inherit;padding:14px 0;border-radius:999px;cursor:pointer}
+nav .tabs button.on{background:#fff;color:#000}
+#plus{width:58px;height:58px;border-radius:50%;border:1.5px solid #fff;background:#000;color:#fff;font-size:28px;cursor:pointer}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.75);z-index:9;display:none;align-items:flex-end}
+.sheet.show{display:flex}
+.panel{width:100%;background:#0b0b0b;border:1.5px solid #fff;border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.panel h2{margin:0 0 12px;font-size:20px}
+.panel input,.panel select{width:100%;background:#000;color:#fff;border:1.5px solid #fff;border-radius:14px;padding:12px;font:15px inherit;font-family:inherit;margin-bottom:10px}
+.panel .two{display:flex;gap:8px}
+.go{width:100%;background:#fff;color:#000;border:0;border-radius:999px;padding:14px;font:700 15px inherit;font-family:inherit;cursor:pointer}
+.menu button{display:block;width:100%;text-align:left;background:none;border:1.5px solid #fff;color:#fff;border-radius:18px;padding:14px;margin-bottom:8px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+button.tag{background:none;color:#fff;font-family:inherit;cursor:pointer}
+button:active{transform:scale(.95)}
+button{transition:transform .15s,background .25s,color .25s}
+.in>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.sheet.show .panel{animation:sl .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes sl{from{transform:translateY(100%)}to{transform:none}}
+.dbox{position:relative;height:280px;touch-action:none;user-select:none;margin:4px 0}
+.goo{position:absolute;inset:0;filter:url(#goo)}
+.goo i,.lb{position:absolute;left:0;top:0;border-radius:50%}
+.goo i{background:#fff}
+.lb{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#000;font-weight:800;font-size:14px;pointer-events:none;text-align:center;line-height:1.1}
+.lb small{font-size:10px;font-weight:600;opacity:.65}
+.card{transition:opacity .3s}
+.note{font-size:11px;color:#8a8a8a;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/></filter></svg>
+<div id="app">
+  <div class="scroll" id="view"></div>
+  <nav>
+    <div class="tabs pill" id="tabs"></div>
+    <button id="plus" aria-label="Добавить">+</button>
+  </nav>
+  <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+</div>
+<script>
+(function(){
+var DAYS=["ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"],MON=["ЯНВАРЯ","ФЕВРАЛЯ","МАРТА","АПРЕЛЯ","МАЯ","ИЮНЯ","ИЮЛЯ","АВГУСТА","СЕНТЯБРЯ","ОКТЯБРЯ","НОЯБРЯ","ДЕКАБРЯ"];
+var TABS=[["wall","Стена"],["hw","ДЗ"],["les","Уроки"],["gr","Оценки"]];
+var S={tab:"wall",hwf:"act",gv:"subj",par:null,day:null,sheet:null};
+var D;
+function uid(){return Math.random().toString(36).slice(2,9)}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return iso(d)}
+function weekNo(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);var y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+function parity(d){return weekNo(d)%2?"odd":"even"}
+function seed(){
+  var sch={odd:{},even:{}};
+  [1,2,3,4,5].forEach(function(w){
+    sch.odd[w]=[{id:uid(),s:"08:30",e:"09:15",n:"Алгебра"},{id:uid(),s:"09:25",e:"10:10",n:"Русский язык"},{id:uid(),s:"10:30",e:"11:15",n:"Физика"},{id:uid(),s:"11:35",e:"12:20",n:"Английский язык"}];
+    sch.even[w]=[{id:uid(),s:"08:30",e:"09:15",n:"Геометрия"},{id:uid(),s:"09:25",e:"10:10",n:"Литература"},{id:uid(),s:"10:30",e:"11:15",n:"Химия"},{id:uid(),s:"11:35",e:"12:20",n:"Физика"}];
+  });
+  return {demo:true,hw:[
+    {id:uid(),n:"Физика",t:"Лабораторная работа №4, оформить вывод",due:addDays(0),done:false},
+    {id:uid(),n:"Алгебра",t:"№ 214, 216, 219",due:addDays(1),done:false},
+    {id:uid(),n:"Английский",t:"Упр. 5, стр. 62",due:addDays(1),done:false},
+    {id:uid(),n:"Химия",t:"Параграф 18, вопросы",due:addDays(3),done:false}
+  ],gr:[
+    {id:uid(),n:"Алгебра",v:5,d:addDays(-3)},{id:uid(),n:"Алгебра",v:4,d:addDays(-8)},
+    {id:uid(),n:"Физика",v:5,d:addDays(-2)},{id:uid(),n:"Русский язык",v:4,d:addDays(-5)}
+  ],sch:sch};
+}
+function load(){try{var r=localStorage.getItem("diary-v1");if(r){D=JSON.parse(r);return}}catch(e){}D=seed()}
+function save(){try{localStorage.setItem("diary-v1",JSON.stringify(D))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function mins(t){var p=t.split(":");return +p[0]*60+ +p[1]}
+function lessonsFor(date){var w=date.getDay();return (D.sch[parity(date)][w]||[]).slice().sort(function(a,b){return mins(a.s)-mins(b.s)})}
+
+/* dot-matrix clock */
+var F={"0":["01110","10001","10011","10101","11001","10001","01110"],"1":["00100","01100","00100","00100","00100","00100","01110"],"2":["01110","10001","00001","00010","00100","01000","11111"],"3":["11110","00001","00001","01110","00001","00001","11110"],"4":["00010","00110","01010","10010","11111","00010","00010"],"5":["11111","10000","11110","00001","00001","10001","01110"],"6":["00110","01000","10000","11110","10001","10001","01110"],"7":["11111","00001","00010","00100","01000","01000","01000"],"8":["01110","10001","10001","01110","10001","10001","01110"],"9":["01110","10001","10001","01111","00001","00010","01100"],":":["0","0","1","0","1","0","0"]};
+var CK={ps:[],str:"",raf:0},DR={b:[]};
+function $(i){return document.getElementById(i)}
+function clockStep(c){
+  var d=new Date(),str=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),blink=d.getSeconds()%2===0;
+  var cell=14,cols=0,i;for(i=0;i<str.length;i++)cols+=F[str[i]][0].length+1;cols-=1;
+  var W=cols*cell,H=7*cell,dpr=window.devicePixelRatio||1;
+  if(c.width!==Math.round(W*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+  var x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  var fresh=!CK.ps.length,k=0,ox=0,changed=str!==CK.str;
+  for(i=0;i<str.length;i++){var g=F[str[i]],gw=g[0].length;
+    for(var r=0;r<7;r++)for(var q=0;q<gw;q++){
+      var on=g[r][q]==="1";if(str[i]===":"&&!blink)on=false;
+      var p=CK.ps[k];
+      if(!p){p=CK.ps[k]={x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,s:0,on:on};}
+      var gx=(ox+q)*cell+cell/2,gy=r*cell+cell/2;
+      if(changed&&str[i]!==CK.str[i]&&str[i]!==":"){p.vx=(Math.random()-.5)*26;p.vy=(Math.random()-.5)*26}
+      p.on=on;p.vx+=(gx-p.x)*.1;p.vy+=(gy-p.y)*.1;p.vx*=.8;p.vy*=.8;p.x+=p.vx;p.y+=p.vy;
+      var ts=on?cell*.36:cell*.12;p.s+=(ts-p.s)*.18;
+      x.beginPath();x.arc(p.x,p.y,Math.max(p.s,.5),0,7);x.fillStyle=on?"#fff":"#3a3a3a";x.fill();k++}
+    ox+=gw+1}
+  CK.str=str;
+}
+function dropsBuild(act){
+  var box=$("dbox"),goo=$("goo"),lbs=$("lbs");if(!box)return;
+  var W=box.clientWidth,keep={};
+  act.forEach(function(h){var n=daysLeft(h.due),r=n<=0?48:n===1?41:n<=3?35:30;
+    var b=null;DR.b.forEach(function(o){if(o.id===h.id)b=o});
+    if(!b)b={id:h.id,x:Math.random()*(W-2*r)+r,y:-r-Math.random()*120,vx:(Math.random()-.5)*3,vy:0,drag:0};
+    b.r=r;b.n=h.n;b.w=when(n);keep[h.id]=b});
+  DR.b=Object.keys(keep).map(function(k){return keep[k]});DR.W=W;DR.H=box.clientHeight;
+  DR.b.forEach(function(b){
+    var i=document.createElement("i");i.style.width=i.style.height=b.r*2+"px";goo.appendChild(i);b.el=i;
+    var l=document.createElement("div");l.className="lb";l.style.width=l.style.height=b.r*2+"px";l.innerHTML="<span>"+esc(b.n.slice(0,4))+"</span><small>"+b.w+"</small>";lbs.appendChild(l);b.lb=l});
+  box.onpointerdown=function(e){var rc=box.getBoundingClientRect(),px=e.clientX-rc.left,py=e.clientY-rc.top,hit=null;
+    DR.b.forEach(function(b){if(Math.hypot(b.x-px,b.y-py)<b.r)hit=b});
+    if(hit){hit.drag=1;hit.mv=0;hit.px=px;hit.py=py;DR.cur=hit;box.setPointerCapture(e.pointerId)}};
+  box.onpointermove=function(e){var b=DR.cur;if(!b)return;var rc=box.getBoundingClientRect();b.px=e.clientX-rc.left;b.py=e.clientY-rc.top;b.mv+=1};
+  box.onpointerup=function(){var b=DR.cur;if(!b)return;b.drag=0;DR.cur=null;if(b.mv<4){S.tab="hw";S.hwf="act";S.anim=1;render()}};
+}
+function dropsStep(){
+  var B=DR.b,W=DR.W,H=DR.H,i,j;if(!B.length||!$("goo"))return;
+  B.forEach(function(b){
+    if(b.drag){b.vx=(b.px-b.x)*.5;b.vy=(b.py-b.y)*.5;b.x+=b.vx;b.y+=b.vy}
+    else{b.vy+=.3;b.vx+=(W/2-b.x)*.0007;b.vx*=.99;b.vy*=.99;b.x+=b.vx;b.y+=b.vy}
+    if(b.x<b.r){b.x=b.r;b.vx*=-.5}if(b.x>W-b.r){b.x=W-b.r;b.vx*=-.5}
+    if(b.y>H-b.r){b.y=H-b.r;b.vy*=-.45}});
+  for(var it=0;it<3;it++)for(i=0;i<B.length;i++)for(j=i+1;j<B.length;j++){
+    var a=B[i],c=B[j],dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||.01,m=(a.r+c.r)*.9;
+    if(d<m){var o=(m-d)/2,nx=dx/d,ny=dy/d;if(!a.drag){a.x-=nx*o;a.y-=ny*o}if(!c.drag){c.x+=nx*o;c.y+=ny*o}
+      var rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;if(rv<0){a.vx+=nx*rv*.5;a.vy+=ny*rv*.5;c.vx-=nx*rv*.5;c.vy-=ny*rv*.5}}}
+  B.forEach(function(b){var t="translate("+(b.x-b.r)+"px,"+(b.y-b.r)+"px)";b.el.style.transform=t;b.lb.style.transform=t});
+}
+function tick(){
+  var c=$("clk");if(!c&&!$("goo")){CK.raf=0;return}
+  if(c)clockStep(c);dropsStep();CK.raf=requestAnimationFrame(tick);
+}
+function startLoop(){if(!CK.raf)CK.raf=requestAnimationFrame(tick)}
+function statusInfo(){
+  var d=new Date(),ls=lessonsFor(d),m=d.getHours()*60+d.getMinutes();
+  if(!ls.length)return ["Нет уроков","сегодня выходной от уроков"];
+  for(var i=0;i<ls.length;i++){
+    if(m>=mins(ls[i].s)&&m<mins(ls[i].e))return ["Урок "+(i+1),ls[i].n+" · до "+ls[i].e,i];
+    if(m<mins(ls[i].s))return [i===0?"Скоро":"Перемена","далее "+ls[i].n+" в "+ls[i].s];
+  }
+  return ["Уроки окончены","уроки окончены"];
+}
+function daysLeft(due){var a=new Date(due+"T00:00:00"),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5)}
+function when(n){return n<0?"просрочено":n===0?"сегодня":n===1?"завтра":n+" дн"}
+
+function wall(){
+  var d=new Date(),st=statusInfo(),act=D.hw.filter(function(h){return!h.done}).sort(function(a,b){return a.due<b.due?-1:1});
+  var h='<div class="top"><div class="pill status"><i></i>'+esc(st[0])+'</div></div>';
+  h+='<div class="meta"><span>'+DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+'</span><span>НЕДЕЛЯ '+weekNo(d)+' · '+(parity(d)==="even"?"ЧЁТ":"НЕЧ")+'</span></div>';
+  h+='<canvas id="clk"></canvas><div class="now"><span class="tag">СЕЙЧАС</span><span>'+esc(st[1])+'</span></div>'+meshBar();
+  h+='<div class="sec"><span>⁝⁝ КАПЛИ · ДОМАШКА</span><span>'+act.length+' '+(act.length===1?"КАПЛЯ":act.length>1&&act.length<5?"КАПЛИ":"КАПЕЛЬ")+'</span></div>';
+  if(!act.length)h+='<div class="empty">Домашки нет. Можно выдохнуть.</div>';
+  else h+='<div class="dbox" id="dbox"><div class="goo" id="goo"></div><div id="lbs"></div></div>';
+  return h;
+}
+function meshBar(){
+  if(!window.Android)return'';
+  var ok=false;try{ok=Android.hasToken()}catch(e){}
+  if(!ok)return'<button class="go" data-ml="1" style="margin-bottom:14px">Войти в МЭШ</button>';
+  var t=S.msg||(D.mesh&&D.mesh.t?'обновлено '+D.mesh.t:'');
+  return'<div class="now"><button class="tag" data-ms="1">⟳ МЭШ</button><span>'+esc(t)+'</span></div>';
+}
+function pick(o,ks){for(var i=0;i<ks.length;i++){var v=o[ks[i]];if(v!=null&&v!==""){return(typeof v==="object")?(v.name||v.title||""):v}}return""}
+function tm(v){var m=String(v).match(/(\d{2}:\d{2})/);return m?m[1]:""}
+function arr(j){if(Array.isArray(j))return j;if(!j)return[];var a=j.payload||j.activities||j.items||j.data||j.response||[];return Array.isArray(a)?a:[]}
+function hid(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return"m"+(h>>>0).toString(36)}
+function doSync(){S.msg="Синхронизация…";render();try{Android.sync()}catch(e){}}
+window.onResumeApp=function(){if(window.Android&&!S.synced){var ok=false;try{ok=Android.hasToken()}catch(e){}if(ok){S.synced=1;doSync()}else render()}};
+window.onSync=function(s){
+  var r;try{r=JSON.parse(s)}catch(e){S.msg="Ошибка ответа";render();return}
+  if(r.err){
+    if(r.err==="auth"){try{Android.logout()}catch(e){}S.synced=0;S.msg=""}else S.msg="Ошибка: "+r.err;
+    render();return}
+  try{
+    var hwArr=arr(JSON.parse(r.hw)),mk=arr(JSON.parse(r.marks)),old={};
+    if(D.demo){D.hw=[];D.gr=[];D.sch={odd:{},even:{}};D.demo=false}
+    D.hw.forEach(function(h){if(h.src==="m")old[h.id]=h.done});
+    var nh=[];
+    hwArr.forEach(function(x){
+      var n=String(pick(x,["subject_name","subjectName","subject","title"])||"Предмет"),t=String(pick(x,["description","homework","text"])||"").replace(/<[^>]*>/g,"").trim(),due=String(pick(x,["date","to_date","due_date"])).slice(0,10);
+      if(!due)return;var id=String(pick(x,["id","homework_entry_id","homework_id"])||hid(due+n+t));
+      var done=(id in old)?old[id]:!!(x.is_done||x.isDone||x.done);
+      nh.push({id:id,n:n,t:t,due:due,done:done,src:"m"});
+    });
+    D.hw=D.hw.filter(function(h){return h.src!=="m"}).concat(nh);
+    var ng=[];
+    mk.forEach(function(x){
+      var v=parseInt(pick(x,["value","name"]),10);if(!(v>=1&&v<=5))return;
+      var d=String(pick(x,["date","created_at"])).slice(0,10),n=String(pick(x,["subject_name","subjectName","subject"])||"Предмет");
+      ng.push({id:hid(d+n+v+(pick(x,["id"])||ng.length)),n:n,v:v,d:d||addDays(0),src:"m"});
+    });
+    D.gr=D.gr.filter(function(g){return g.src!=="m"}).concat(ng);
+    var seen={};
+    Object.keys(r.sched||{}).forEach(function(ds){
+      var dt=new Date(ds+"T00:00:00"),ls=[];
+      arr(JSON.parse(r.sched[ds])).forEach(function(a){
+        var n=String(pick(a,["subject_name","lesson_name","title","name","subject"])||""),s1=tm(pick(a,["begin_time","start_time","begin","start","time_begin"])),e1=tm(pick(a,["end_time","finish_time","end","finish","time_end"]));
+        if(n&&s1)ls.push({id:uid(),s:s1,e:e1||s1,n:n});
+      });
+      var p=parity(dt),w=dt.getDay();
+      if(ls.length){D.sch[p][w]=ls;seen[p]=1}
+    });
+    var now=new Date();D.mesh={t:String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")};
+    S.msg="ДЗ "+nh.length+" · оценок "+ng.length;
+  }catch(e){S.msg="Не удалось разобрать данные МЭШ"}
+  save();render();
+};
+function hwView(){
+  var f=S.hwf,list=D.hw.filter(function(x){return f==="all"||(f==="act"?!x.done:x.done)}).sort(function(a,b){return a.due<b.due?-1:1});
+  var h='<h1>Домашка</h1><div class="seg pill">'+[["act","Активные"],["all","Все"],["done","Готово"]].map(function(t){return'<button data-f="'+t[0]+'" class="'+(f===t[0]?"on":"")+'">'+t[1]+'</button>'}).join("")+'</div>';
+  if(!list.length)return h+'<div class="empty">Тут пусто. Нажми «+», чтобы добавить задание.</div>';
+  var last="";
+  list.forEach(function(x){
+    var dt=new Date(x.due+"T00:00:00");
+    if(x.due!==last){last=x.due;var n=daysLeft(x.due);h+='<div class="sec"><span>⁝⁝ '+(n===0?"СЕГОДНЯ · ":n===1?"ЗАВТРА · ":"")+DAYS[dt.getDay()]+', '+dt.getDate()+' '+MON[dt.getMonth()]+'</span></div>'}
+    h+='<div class="card'+(x.done?" done":"")+'"><div class="row"><button class="chk" data-c="'+x.id+'">'+(x.done?"✓":"")+'</button><div><b>'+esc(x.n)+'</b><p>'+esc(x.t||"—")+'</p><span class="d">'+when(daysLeft(x.due)).toUpperCase()+'</span></div></div><button class="x" data-xh="'+x.id+'">×</button></div>';
+  });
+  return h;
+}
+function lesView(){
+  var now=new Date();if(!S.par)S.par=parity(now);if(S.day==null)S.day=now.getDay()===0||now.getDay()===6?1:now.getDay();
+  var h='<h1>Уроки</h1><div class="seg pill"><button data-p="odd" class="'+(S.par==="odd"?"on":"")+'">Нечётная</button><button data-p="even" class="'+(S.par==="even"?"on":"")+'">Чётная</button></div><div class="days">';
+  for(var w=1;w<=6;w++)h+='<button data-w="'+w+'" class="'+(S.day===w?"on":"")+'">'+DAYS[w]+'</button>';
+  h+='</div>';
+  var ls=(D.sch[S.par][S.day]||[]).slice().sort(function(a,b){return mins(a.s)-mins(b.s)});
+  if(!ls.length)h+='<div class="empty">В этот день уроков нет. Добавь через «+».</div>';
+  var st=statusInfo(),isToday=S.par===parity(now)&&S.day===now.getDay();
+  ls.forEach(function(l,i){h+='<div class="lesson'+(isToday&&st[2]===i?" cur":"")+'"><time>'+l.s+' – '+l.e+'</time><span>'+esc(l.n)+'</span><button data-xl="'+l.id+'">×</button></div>'});
+  return h;
+}
+function grView(){
+  var h='<h1>Оценки</h1><div class="seg pill"><button data-g="subj" class="'+(S.gv==="subj"?"on":"")+'">По предметам</button><button data-g="date" class="'+(S.gv==="date"?"on":"")+'">По датам</button></div>';
+  if(!D.gr.length)return h+'<div class="card"><div class="d">ТВОИ ОЦЕНКИ</div><p>Нажми «+», чтобы добавить оценку самому.</p></div>';
+  function chip(g){return'<button class="chip'+(g.v<4?" l":"")+'" data-xg="'+g.id+'" title="'+g.d+'">'+g.v+'</button>'}
+  if(S.gv==="subj"){
+    var by={};D.gr.forEach(function(g){(by[g.n]=by[g.n]||[]).push(g)});
+    Object.keys(by).sort().forEach(function(n){var a=by[n].sort(function(x,y){return x.d<y.d?-1:1}),avg=a.reduce(function(s,g){return s+g.v},0)/a.length;
+      h+='<div class="gs"><div class="h"><span>'+esc(n)+'</span><span>'+avg.toFixed(2)+'</span></div><div class="chips">'+a.map(chip).join("")+'</div></div>'});
+  }else{
+    D.gr.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(g){var dt=new Date(g.d+"T00:00:00");
+      h+='<div class="lesson"><time>'+dt.getDate()+' '+MON[dt.getMonth()].toLowerCase().slice(0,3)+'</time><span>'+esc(g.n)+'</span>'+chip(g)+'</div>'});
+  }
+  return h+'<div class="note">Нажми на оценку, чтобы удалить</div>';
+}
+function render(){
+  var v=document.getElementById("view"),top=v.scrollTop;
+  v.innerHTML=S.tab==="wall"?wall():S.tab==="hw"?hwView():S.tab==="les"?lesView():grView();
+  v.scrollTop=top;
+  document.getElementById("tabs").innerHTML=TABS.map(function(t){return'<button data-t="'+t[0]+'" class="'+(S.tab===t[0]?"on":"")+'">'+t[1]+'</button>'}).join("");
+  if(S.tab==="wall"){dropsBuild(D.hw.filter(function(h){return!h.done}));startLoop()}
+  if(S.anim){S.anim=0;v.classList.remove("in");void v.offsetWidth;v.classList.add("in");var ch=v.children;for(var i=0;i<ch.length;i++)ch[i].style.animationDelay=(i*45)+"ms"}else v.classList.remove("in");
+}
+function subjOpts(){var s={};D.hw.forEach(function(x){s[x.n]=1});D.gr.forEach(function(x){s[x.n]=1});[0,1].forEach(function(){});["odd","even"].forEach(function(p){for(var w in D.sch[p])D.sch[p][w].forEach(function(l){s[l.n]=1})});return Object.keys(s).sort()}
+function openSheet(kind){
+  var p=document.getElementById("panel"),subs=subjOpts(),dl='<datalist id="sl">'+subs.map(function(s){return'<option value="'+esc(s)+'">'}).join("")+'</datalist>';
+  if(!kind){p.innerHTML='<h2>Добавить</h2><div class="menu"><button data-k="hw">Домашнее задание</button><button data-k="gr">Оценку</button><button data-k="les">Урок в расписание</button></div>'}
+  else if(kind==="hw")p.innerHTML='<h2>Домашка</h2>'+dl+'<input id="f1" list="sl" placeholder="Предмет"><input id="f2" placeholder="Что задали"><input id="f3" type="date" value="'+addDays(1)+'"><button class="go" data-s="hw">Добавить</button>';
+  else if(kind==="gr")p.innerHTML='<h2>Оценка</h2>'+dl+'<input id="f1" list="sl" placeholder="Предмет"><div class="two"><select id="f2">'+[5,4,3,2].map(function(v){return'<option>'+v+'</option>'}).join("")+'</select><input id="f3" type="date" value="'+addDays(0)+'"></div><button class="go" data-s="gr">Добавить</button>';
+  else p.innerHTML='<h2>Урок</h2>'+dl+'<input id="f1" list="sl" placeholder="Предмет"><div class="two"><input id="f2" type="time" value="08:30"><input id="f3" type="time" value="09:15"></div><div class="two"><select id="f4"><option value="odd">Нечётная</option><option value="even">Чётная</option></select><select id="f5">'+[1,2,3,4,5,6].map(function(w){return'<option value="'+w+'">'+DAYS[w]+'</option>'}).join("")+'</select></div><button class="go" data-s="les">Добавить</button>';
+  if(kind==="les"){document.getElementById("f4").value=S.par||parity(new Date());document.getElementById("f5").value=S.day||1}
+  document.getElementById("sheet").classList.add("show");
+}
+function closeSheet(){document.getElementById("sheet").classList.remove("show")}
+function val(id){return document.getElementById(id).value.trim()}
+
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button,.sheet");if(!t)return;
+  var ds=t.dataset;
+  if(t.id==="sheet"){if(e.target===t)closeSheet();return}
+  if(t.id==="plus"){openSheet();return}
+  if(ds.ml){try{Android.login()}catch(x){}return}
+  if(ds.ms){doSync();return}
+  if(ds.t){S.anim=1;S.tab=ds.t;document.getElementById("view").scrollTop=0}
+  else if(ds.f){S.hwf=ds.f;S.anim=1}
+  else if(ds.p)S.par=ds.p;
+  else if(ds.w)S.day=+ds.w;
+  else if(ds.g)S.gv=ds.g;
+  else if(ds.c){D.hw.forEach(function(h){if(h.id===ds.c)h.done=!h.done})}
+  else if(ds.xh)D.hw=D.hw.filter(function(h){return h.id!==ds.xh});
+  else if(ds.xg)D.gr=D.gr.filter(function(g){return g.id!==ds.xg});
+  else if(ds.xl){["odd","even"].forEach(function(p){for(var w in D.sch[p])D.sch[p][w]=D.sch[p][w].filter(function(l){return l.id!==ds.xl})})}
+  else if(t.classList.contains("drop")){S.tab="hw";S.hwf="act"}
+  else if(ds.k){openSheet(ds.k);return}
+  else if(ds.s){
+    var n=val("f1");if(!n)return;
+    if(ds.s==="hw")D.hw.push({id:uid(),n:n,t:val("f2"),due:val("f3")||addDays(1),done:false}),S.tab="hw",S.hwf="act";
+    if(ds.s==="gr")D.gr.push({id:uid(),n:n,v:+val("f2"),d:val("f3")||addDays(0)}),S.tab="gr";
+    if(ds.s==="les"){var p=val("f4"),w=val("f5");(D.sch[p][w]=D.sch[p][w]||[]).push({id:uid(),s:val("f2")||"08:30",e:val("f3")||"09:15",n:n});S.tab="les";S.par=p;S.day=+w}
+    closeSheet();
+  }else return;
+  save();render();
+});
+load();render();setTimeout(window.onResumeApp,300);
+setInterval(function(){if(S.tab==="wall"&&!DR.cur)render()},60000);
+})();
+</script>
+</body>
+</html>
