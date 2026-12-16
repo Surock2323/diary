@@ -1,6 +1,8 @@
 package com.diary.app
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -25,6 +27,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun hasToken(): Boolean = token().isNotEmpty()
         @JavascriptInterface fun login() { runOnUiThread { startActivity(Intent(this@MainActivity, LoginActivity::class.java)) } }
         @JavascriptInterface fun logout() { getSharedPreferences("mesh", Context.MODE_PRIVATE).edit().clear().apply() }
+        @JavascriptInterface fun saveSched(j: String) {
+            getSharedPreferences("mesh", Context.MODE_PRIVATE).edit().putString("sched", j).apply()
+            LessonWidget.refresh(this@MainActivity)
+        }
+        @JavascriptInterface fun pinWidget() {
+            val m = AppWidgetManager.getInstance(this@MainActivity)
+            if (m.isRequestPinAppWidgetSupported) m.requestPinAppWidget(ComponentName(this@MainActivity, LessonWidget::class.java), null, null)
+        }
         @JavascriptInterface fun sync() { Thread { doSync() }.start() }
     }
 
