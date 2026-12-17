@@ -7,7 +7,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -30,7 +29,7 @@ class LessonWidget : AppWidgetProvider() {
             val pi = PendingIntent.getBroadcast(ctx, 0,
                 Intent(ctx, LessonWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, next + 1000, pi)
+            (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(AlarmManager.RTC, next + 500, pi)
         }
 
         private fun build(ctx: Context): Pair<RemoteViews, Long> {
@@ -59,10 +58,10 @@ class LessonWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.ttl, title)
             v.setTextViewText(R.id.lbl, label)
             if (target > 0) {
-                next = target
+                val mn = Math.max(1, (target - System.currentTimeMillis() + 59999) / 60000)
+                next = now.plusMinutes(1).withSecond(0).withNano(0).atZone(zone).toInstant().toEpochMilli()
                 v.setViewVisibility(R.id.chr, View.VISIBLE)
-                v.setChronometerCountDown(R.id.chr, true)
-                v.setChronometer(R.id.chr, SystemClock.elapsedRealtime() + (target - System.currentTimeMillis()), null, true)
+                v.setTextViewText(R.id.chr, if (mn >= 60) "${mn / 60} ч ${mn % 60} мин" else "$mn мин")
             } else v.setViewVisibility(R.id.chr, View.GONE)
             return Pair(v, next)
         }

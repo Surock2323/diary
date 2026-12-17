@@ -12,6 +12,7 @@ import android.webkit.WebView
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -57,12 +58,12 @@ class MainActivity : Activity() {
         if (web.url != null) web.evaluateJavascript("window.onResumeApp&&onResumeApp()", null)
     }
 
-    private fun get(path: String, tok: String, pid: String?): String {
-        val c = URL(base + path).openConnection() as HttpURLConnection
+    private fun get(path: String, tok: String, pid: String?, sub: String = "familyweb"): String {
+        val c = URL(if (path.startsWith("http")) path else base + path).openConnection() as HttpURLConnection
         c.connectTimeout = 15000; c.readTimeout = 20000
         c.setRequestProperty("Authorization", "Bearer $tok")
         c.setRequestProperty("Auth-Token", tok)
-        c.setRequestProperty("X-Mes-Subsystem", "familyweb")
+        c.setRequestProperty("X-Mes-Subsystem", sub)
         c.setRequestProperty("Accept", "application/json")
         if (pid != null) c.setRequestProperty("Profile-Id", pid)
         val code = c.responseCode
@@ -95,6 +96,14 @@ class MainActivity : Activity() {
                 try { sch.put(d.toString(), get("schedule?student_id=$sid&date=$d", tok, pid)) } catch (e: AuthEx) { throw e } catch (e: Exception) { }
             }
             out.put("sched", sch)
+            fun tryGet(k: String, f: () -> String) { try { out.put(k, f()) } catch (e: AuthEx) { throw e } catch (e: Exception) { } }
+            val guid = listOf(kids?.optJSONObject(0), p).filterNotNull().map { o -> listOf("person_id", "personId", "contingent_guid").map { o.optString(it) }.firstOrNull { it.isNotEmpty() } ?: "" }.firstOrNull { it.isNotEmpty() } ?: ""
+            tryGet("att") { get("attendance?student_id=$sid&from=$today&to=$today", tok, pid) }
+            tryGet("emias") { get("https://school.mos.ru/api/ej/core/family/v1/emias_medical_recommendations", tok, pid) }
+            if (guid.isNotEmpty()) {
+                tryGet("bal") { get("https://school.mos.ru/api/food/meals/v3/clients/balance?clientIds=" + URLEncoder.encode("{\"personId\":\"$guid\"}", "UTF-8"), tok, pid, "familymp") }
+                tryGet("rew") { get("https://school.mos.ru/api/portfolio/app/persons/$guid/rewards/list?size=50", tok, pid, "familymp") }
+            }
         } catch (e: AuthEx) {
             out.put("err", "auth")
         } catch (e: Exception) {
